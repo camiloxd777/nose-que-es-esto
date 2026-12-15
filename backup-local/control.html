@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel</title>
+  <style>
+    @font-face {
+      font-family: 'GenshinDrip';
+      src: url('Genshin%20Impact%20DRIP%20FONT/Genshin%20Impact%20DRIP%20FONT/Genshin%20Impact%20DRIP%20FONT.ttf') format('truetype'),
+           url('Genshin%20Impact%20DRIP%20FONT/Genshin%20Impact%20DRIP%20FONT/Genshin%20Impact%20DRIP%20FONT.otf') format('opentype');
+      font-weight: normal;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg: #171b22;
+      --panel: #202734;
+      --panel2: #252d3b;
+      --line: rgba(255,255,255,0.08);
+      --text: #f3f1ec;
+      --muted: #b8c0cc;
+      --gold: #e2c46f;
+      --gold-bg: #e6cf84;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+    }
+
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      margin: 0 0 18px 0;
+      font-size: 28px;
+      font-weight: 700;
+      color: #f6e7a8;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    @media (max-width: 800px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px;
+    }
+
+    .head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .thumb {
+      width: 56px;
+      height: 56px;
+      object-fit: contain;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.04);
+      flex: 0 0 auto;
+    }
+
+    .title {
+      margin: 0;
+      font-family: 'GenshinDrip', Georgia, serif;
+      font-size: 28px;
+      line-height: 1.1;
+      color: #f6e7a8;
+    }
+
+    .sound {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--muted);
+      word-break: break-word;
+    }
+
+    .value-box {
+      background: rgba(0,0,0,0.2);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .value-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+    .value {
+      font-family: 'SDK_ES_Web', 'Segoe UI', Arial, sans-serif;
+      font-size: 52px;
+      line-height: 0.95;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .row + .row { margin-top: 10px; }
+
+    button {
+      appearance: none;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      min-width: 64px;
+    }
+    button:hover { background: rgba(255,255,255,0.1); }
+    button:active { transform: translateY(1px); }
+
+    .btn-gold {
+      background: var(--gold-bg);
+      color: #2a2110;
+      border-color: #f2dea0;
+    }
+    .btn-gold:hover { background: #f0dc98; }
+
+    .btn-red {
+      background: rgba(217, 122, 122, 0.14);
+      border-color: rgba(217, 122, 122, 0.35);
+      color: #ffdede;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+    }
+
+    input[type="number"] {
+      width: 100px;
+      background: rgba(0,0,0,0.25);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+    input[type="number"]:focus {
+      border-color: rgba(226,196,111,0.6);
+    }
+
+    .label {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 14px 0 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--line);
+      margin: 14px 0;
+    }
+
+    .designs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .design {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(0,0,0,0.16);
+      cursor: pointer;
+      color: var(--text);
+      text-align: left;
+      width: 100%;
+    }
+    .design:hover { border-color: rgba(226,196,111,0.35); }
+    .design.active {
+      border-color: rgba(226,196,111,0.9);
+      background: rgba(226,196,111,0.1);
+    }
+    .design img {
+      width: 52px;
+      height: 52px;
+      object-fit: contain;
+      border-radius: 8px;
+      flex: 0 0 auto;
+      background: rgba(255,255,255,0.03);
+    }
+    .design span {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .bottom {
+      margin-top: 16px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px 18px;
+      display: flex;
+      gap: 12px;
+      align-items: end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 12px; color: var(--muted); }
+
+    .status {
+      font-size: 12px;
+      color: var(--muted);
+      margin-left: auto;
+      align-self: center;
+    }
+    .status.ok { color: #9ad7a8; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Panel</h1>
+
+    <div class="grid">
+      <!-- DESEOS -->
+      <section class="panel">
+        <div class="head">
+          <img class="thumb" src="GENSHIN%20WISH.png" alt="Deseos" />
+          <div>
+            <h2 class="title">Deseos</h2>
+            <div class="sound">kaching-sound-fx.mp3 <button id="testWishSound" type="button" style="padding:4px 8px; font-size:11px; min-width:auto; margin-left:6px;">Probar</button></div>
+          </div>
+        </div>
+
+        <div class="value-box">
+          <div class="value-label">Total</div>
+          <div class="value" id="wishValue">0</div>
+        </div>
+
+        <div class="row">
+          <button class="btn-gold" id="wishPlus1" type="button">+1</button>
+          <button class="btn-gold" id="wishPlus10" type="button">+10</button>
+          <button id="wishMinus1" type="button">-1</button>
+        </div>
+
+        <div class="label">Ajuste manual</div>
+        <div class="row">
+          <input type="number" id="wishSetInput" min="0" value="0" />
+          <button id="wishSetBtn" type="button">Poner</button>
+          <button class="btn-red" id="wishResetBtn" type="button">Reset</button>
+        </div>
+
+        <div class="divider"></div>
+        <div class="row">
+          <button id="wishShowBtn" type="button">Mostrar</button>
+          <button class="btn-ghost" id="wishHideBtn" type="button">Ocultar</button>
+        </div>
+      </section>
+
+      <!-- ANASTASYA -->
+      <section class="panel">
+        <div class="head">
+          <img class="thumb" id="anaThumb" src="ANASTASYA%20CHIBI.png" alt="Anastasya" />
+          <div>
+            <h2 class="title">Anastasya</h2>
+            <div class="sound">check mark sound effect.mp3 <button id="testAnaSound" type="button" style="padding:4px 8px; font-size:11px; min-width:auto; margin-left:6px;">Probar</button></div>
+          </div>
+        </div>
+
+        <div class="value-box">
+          <div class="value-label">Total</div>
+          <div class="value" id="anaValue">0</div>
+        </div>
+
+        <div class="label">Constelaciones</div>
+        <div class="row">
+          <button class="btn-gold" id="anaPlus1" type="button">+1</button>
+          <button id="anaMinus1" type="button">-1</button>
+        </div>
+
+        <div class="label">Ajuste manual</div>
+        <div class="row">
+          <input type="number" id="anaSetInput" min="0" value="0" />
+          <button id="anaSetBtn" type="button">Poner</button>
+          <button class="btn-red" id="anaResetBtn" type="button">Reset</button>
+        </div>
+
+        <div class="divider"></div>
+        <div class="designs">
+          <button class="design active" id="designChibi" type="button" data-design="chibi">
+            <img src="ANASTASYA%20CHIBI.png" alt="Chibi" />
+            <span>Chibi</span>
+          </button>
+          <button class="design" id="designFull" type="button" data-design="full">
+            <img src="ANASTASYA%20FULL.png" alt="Full" style="object-fit:cover; object-position:center 18%;" />
+            <span>Full</span>
+          </button>
+        </div>
+
+        <div class="divider"></div>
+        <div class="row">
+          <button id="anaShowBtn" type="button">Mostrar</button>
+          <button class="btn-ghost" id="anaHideBtn" type="button">Ocultar</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="bottom">
+      <div class="row">
+        <div class="field">
+          <label for="hideDelay">Segundos visible</label>
+          <input type="number" id="hideDelay" min="2" max="60" step="0.5" value="6" />
+        </div>
+        <button id="applyDelay" type="button">Aplicar</button>
+        <button id="showBoth" class="btn-gold" type="button">Mostrar ambos</button>
+        <button id="hideBoth" class="btn-ghost" type="button">Ocultar ambos</button>
+        <button id="resetAll" class="btn-red" type="button">Reset todo</button>
+        <button id="openOverlay" class="btn-ghost" type="button">Abrir overlay</button>
+      </div>
+      <div class="status" id="statusText">Esperando overlay...</div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'gacha-counter-state-v1';
+    const DEFAULT_STATE = {
+      wish: 0,
+      anastasya: 0,
+      anastasyaDesign: 'chibi',
+      hideDelay: 6000,
+      wishVisible: false,
+      anastasyaVisible: false
+    };
+
+    const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('gacha-counter') : null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { ...DEFAULT_STATE };
+        return { ...DEFAULT_STATE, ...JSON.parse(raw) };
+      } catch { return { ...DEFAULT_STATE }; }
+    }
+
+    let state = loadState();
+    // Reiniciar contadores al recargar
+    state.wish = 0;
+    state.anastasya = 0;
+    saveState();
+
+    const wishValueEl = document.getElementById('wishValue');
+    const anaValueEl = document.getElementById('anaValue');
+    const wishSetInput = document.getElementById('wishSetInput');
+    const anaSetInput = document.getElementById('anaSetInput');
+    const hideDelayInput = document.getElementById('hideDelay');
+    const designChibi = document.getElementById('designChibi');
+    const designFull = document.getElementById('designFull');
+    const anaThumb = document.getElementById('anaThumb');
+    const statusText = document.getElementById('statusText');
+
+    function render() {
+      wishValueEl.textContent = state.wish;
+      anaValueEl.textContent = state.anastasya;
+      wishSetInput.value = state.wish;
+      anaSetInput.value = state.anastasya;
+      hideDelayInput.value = (Number(state.hideDelay) || 6000) / 1000;
+      const isChibi = state.anastasyaDesign !== 'full';
+      designChibi.classList.toggle('active', isChibi);
+      designFull.classList.toggle('active', !isChibi);
+      anaThumb.src = isChibi ? 'ANASTASYA%20CHIBI.png' : 'ANASTASYA%20FULL.png';
+      anaThumb.style.objectFit = isChibi ? 'contain' : 'cover';
+      anaThumb.style.objectPosition = isChibi ? 'center' : 'center 18%';
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function sendCommand(payload) {
+      const msg = { ...payload, _id: Date.now() + '-' + Math.random().toString(16).slice(2) };
+      if (channel) {
+        channel.postMessage(msg);
+      } else {
+        localStorage.setItem('gacha-counter-command', JSON.stringify(msg));
+      }
+    }
+
+    function setStatus(ok, text) {
+      statusText.textContent = text;
+      statusText.classList.toggle('ok', !!ok);
+    }
+
+    function addWish(amount) {
+      state.wish = Math.max(0, (Number(state.wish) || 0) + Number(amount));
+      render();
+      sendCommand({ type: 'wish:add', amount });
+    }
+    function addAna(amount) {
+      state.anastasya = Math.max(0, (Number(state.anastasya) || 0) + Number(amount));
+      render();
+      sendCommand({ type: 'anastasya:add', amount });
+    }
+    function setWish(value) {
+      state.wish = Math.max(0, Number(value) || 0);
+      render();
+      sendCommand({ type: 'set', target: 'wish', value: state.wish });
+    }
+    function setAna(value) {
+      state.anastasya = Math.max(0, Number(value) || 0);
+      render();
+      sendCommand({ type: 'set', target: 'anastasya', value: state.anastasya });
+    }
+    function resetWish() { state.wish = 0; render(); sendCommand({ type: 'reset', target: 'wish' }); }
+    function resetAna() { state.anastasya = 0; render(); sendCommand({ type: 'reset', target: 'anastasya' }); }
+    function resetAll() { state.wish = 0; state.anastasya = 0; render(); sendCommand({ type: 'reset', target: 'all' }); }
+    function setDesign(design) {
+      state.anastasyaDesign = design === 'full' ? 'full' : 'chibi';
+      render();
+      sendCommand({ type: 'config', anastasyaDesign: state.anastasyaDesign });
+    }
+    function applyDelay() {
+      const seconds = Math.max(2, Number(hideDelayInput.value) || 6);
+      state.hideDelay = Math.round(seconds * 1000);
+      render();
+      sendCommand({ type: 'config', hideDelay: state.hideDelay });
+    }
+    function toggle(target, visible) { sendCommand({ type: 'toggle', target, visible }); }
+
+    document.getElementById('wishPlus1').addEventListener('click', () => addWish(1));
+    document.getElementById('wishPlus10').addEventListener('click', () => addWish(10));
+    document.getElementById('wishMinus1').addEventListener('click', () => addWish(-1));
+    document.getElementById('wishSetBtn').addEventListener('click', () => setWish(wishSetInput.value));
+    document.getElementById('wishResetBtn').addEventListener('click', resetWish);
+    document.getElementById('wishShowBtn').addEventListener('click', () => toggle('wish', true));
+    document.getElementById('wishHideBtn').addEventListener('click', () => toggle('wish', false));
+
+    document.getElementById('anaPlus1').addEventListener('click', () => addAna(1));
+    document.getElementById('anaMinus1').addEventListener('click', () => addAna(-1));
+    document.getElementById('anaSetBtn').addEventListener('click', () => setAna(anaSetInput.value));
+    document.getElementById('anaResetBtn').addEventListener('click', resetAna);
+    document.getElementById('anaShowBtn').addEventListener('click', () => toggle('anastasya', true));
+    document.getElementById('anaHideBtn').addEventListener('click', () => toggle('anastasya', false));
+
+    designChibi.addEventListener('click', () => setDesign('chibi'));
+    designFull.addEventListener('click', () => setDesign('full'));
+
+    document.getElementById('applyDelay').addEventListener('click', applyDelay);
+    document.getElementById('resetAll').addEventListener('click', resetAll);
+    document.getElementById('showBoth').addEventListener('click', () => {
+      sendCommand({ type: 'toggle', target: 'wish', visible: true });
+      sendCommand({ type: 'toggle', target: 'anastasya', visible: true });
+    });
+    document.getElementById('hideBoth').addEventListener('click', () => {
+      sendCommand({ type: 'toggle', target: 'wish', visible: false });
+      sendCommand({ type: 'toggle', target: 'anastasya', visible: false });
+    });
+    document.getElementById('openOverlay').addEventListener('click', () => {
+      window.open('overlay.html', 'overlay', 'width=1280,height=720');
+    });
+
+    document.getElementById('testWishSound').addEventListener('click', () => {
+      sendCommand({ type: 'testSound', target: 'wish' });
+    });
+    document.getElementById('testAnaSound').addEventListener('click', () => {
+      sendCommand({ type: 'testSound', target: 'anastasya' });
+    });
+
+    wishSetInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') setWish(wishSetInput.value); });
+    anaSetInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') setAna(anaSetInput.value); });
+    hideDelayInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') applyDelay(); });
+
+    function handleMessage(data) {
+      if (!data || typeof data !== 'object') return;
+      if (data.type === 'state' && data.state) {
+        state = { ...state, ...data.state };
+        saveState();
+        render();
+        setStatus(true, 'Conectado');
+      }
+    }
+
+    if (channel) { channel.onmessage = (e) => handleMessage(e.data); }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'gacha-counter-state-sync' && e.newValue) {
+        try {
+          const payload = JSON.parse(e.newValue);
+          if (payload && payload.state) {
+            state = { ...state, ...payload.state };
+            render();
+            setStatus(true, 'Conectado');
+          }
+        } catch {}
+      }
+      if (e.key === STORAGE_KEY && e.newValue) {
+        try { state = { ...DEFAULT_STATE, ...JSON.parse(e.newValue) }; render(); } catch {}
+      }
+    });
+
+    function ping() { sendCommand({ type: 'ping' }); }
+    render();
+    ping();
+    setStatus(false, 'Esperando overlay...');
+    setInterval(ping, 3000);
+  </script>
+</body>
+</html>
