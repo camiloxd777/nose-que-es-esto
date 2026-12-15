@@ -349,10 +349,11 @@
       </div>
       <div class="row">
         <div class="field">
-          <label for="roomInput">Sala online (mismo código en overlay)</label>
-          <input type="text" id="roomInput" placeholder="ej: haruhi123" style="width:180px;" />
+          <label for="roomInput">Código de sala (compártelo)</label>
+          <input type="text" id="roomInput" placeholder="ej: haruhi123" style="width:220px;" />
         </div>
         <button id="saveRoom" type="button">Conectar</button>
+        <button id="copyLink" type="button">Copiar link overlay</button>
       </div>
       <div class="status" id="statusText">Esperando overlay...</div>
     </div>
@@ -397,7 +398,11 @@
       }
       return (localStorage.getItem('gacha-counter-room') || '').trim();
     }
-    let ROOM = getRoom();
+    function makeRoom() {
+      return 'sala-' + Math.random().toString(36).slice(2, 8) + '-' + Math.random().toString(36).slice(2, 6);
+    }
+    let ROOM = getRoom() || makeRoom();
+    localStorage.setItem('gacha-counter-room', ROOM);
     let NTFY_TOPIC = ROOM ? ('gacha-counter-' + encodeURIComponent(ROOM)) : '';
     let eventSource = null;
 
@@ -614,6 +619,13 @@
 
     const roomInput = document.getElementById('roomInput');
     roomInput.value = ROOM;
+    function getOverlayLink() {
+      const base = location.origin && location.origin !== 'null'
+        ? (location.origin + location.pathname.replace(/control\.html.*$/,'overlay.html'))
+        : 'overlay.html';
+      return base + '?room=' + encodeURIComponent(ROOM);
+    }
+
     document.getElementById('saveRoom').addEventListener('click', () => {
       ROOM = (roomInput.value || '').trim();
       if (ROOM) localStorage.setItem('gacha-counter-room', ROOM);
@@ -623,11 +635,20 @@
       if (ROOM) {
         connectOnline();
         setStatus(false, 'Conectando online...');
-        // ask for state in case overlay is already online
         setTimeout(() => sendCommand({ type: 'ping' }), 600);
       } else {
         if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
         setStatus(false, 'Esperando overlay...');
+      }
+    });
+
+    document.getElementById('copyLink').addEventListener('click', async () => {
+      const link = getOverlayLink();
+      try {
+        await navigator.clipboard.writeText(link);
+        setStatus(true, 'Link copiado');
+      } catch (e) {
+        prompt('Copia este link:', link);
       }
     });
 
