@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Overlay</title>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <style>
     @font-face {
       font-family: 'GenshinDrip';
@@ -527,6 +529,20 @@
     const NTFY_TOPIC = ROOM ? ('gacha-counter-' + encodeURIComponent(ROOM)) : '';
     const NTFY_BASE = 'https://ntfy.envs.net';
 
+    // PEGA AQUÍ TU CONFIG DE FIREBASE (Realtime Database)
+    const FIREBASE_CONFIG = null;
+    /*
+    const FIREBASE_CONFIG = {
+      apiKey: "TU_API_KEY",
+      authDomain: "TU-PROYECTO.firebaseapp.com",
+      databaseURL: "https://TU-PROYECTO-default-rtdb.firebaseio.com",
+      projectId: "TU-PROYECTO",
+      storageBucket: "TU-PROYECTO.appspot.com",
+      messagingSenderId: "123456789",
+      appId: "1:123456789:web:abcdef"
+    };
+    */
+
     function handleMessage(data) {
       if (!data || typeof data !== 'object') return;
       if (data._sender === CLIENT_ID) return;
@@ -570,21 +586,59 @@
       publishOnline(payload);
     }
 
+    let firebaseApp = null;
+    let firebaseDb = null;
+    let firebaseReady = false;
+
+    function initFirebase() {
+      try {
+        if (!FIREBASE_CONFIG || !window.firebase) return false;
+        firebaseApp = firebase.apps.length ? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG);
+        firebaseDb = firebase.database();
+        firebaseReady = true;
+        return true;
+      } catch (e) {
+        console.error('Firebase init error', e);
+        return false;
+      }
+    }
+
     function publishOnline(payload) {
       if (!ROOM) return;
       try {
-        fetch(NTFY_BASE + '/' + NTFY_TOPIC, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain' },
-          body: JSON.stringify(payload)
-        }).catch(() => {});
+        if (firebaseReady && firebaseDb) {
+          // overlay publishes state
+          if (payload.type === 'state') {
+            firebaseDb.ref('rooms/' + ROOM + '/state').set(payload).catch(() => {});
+          } else {
+            firebaseDb.ref('rooms/' + ROOM + '/commands').push(payload).catch(() => {});
+          }
+          return;
+        }
+        if (USE_LOCAL_API) {
+          fetch('/api/publish?room=' + encodeURIComponent(ROOM), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).catch(() => {});
+          return;
+        }
+        fetch(NTFY_BASE + '/' + NTFY_TOPIC, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(payload) }).catch(() => {});
       } catch (e) {}
     }
 
     let lastSeenId = 'now';
+    let lastLocalId = 0;
     async function pollOnline() {
       if (!ROOM) return;
       try {
+        if (USE_LOCAL_API) {
+          const res = await fetch('/api/poll?room=' + encodeURIComponent(ROOM) + '&since=' + encodeURIComponent(String(lastLocalId)), { cache: 'no-store' });
+          if (!res.ok) return;
+          const data = await res.json();
+          const items = (data && data.messages) || [];
+          for (const item of items) {
+            if (item && typeof item.id === 'number') lastLocalId = Math.max(lastLocalId, item.id);
+            if (item && item.data) handleMessage(item.data);
+          }
+          return;
+        }
         const url = NTFY_BASE + '/' + NTFY_TOPIC + '/json?since=' + encodeURIComponent(lastSeenId) + '&poll=1';
         const res = await fetch(url, { cache: 'no-store' });
         if (!res.ok) return;
@@ -604,8 +658,18 @@
 
     function connectOnline() {
       if (!ROOM) return;
+      if (firebaseReady && firebaseDb) {
+        const baseRef = firebaseDb.ref('rooms/' + ROOM);
+        baseRef.child('commands').limitToLast(20).on('child_added', (snap) => {
+          const val = snap.val();
+          if (val) handleMessage(val);
+        });
+        // publish current state on connect
+        setTimeout(() => sendState(), 500);
+        return;
+      }
       pollOnline();
-      setInterval(pollOnline, 1500);
+      setInterval(pollOnline, USE_LOCAL_API ? 500 : 3000);
     }
 
     if (channel) { channel.onmessage = (e) => handleMessage(e.data); }
@@ -625,6 +689,7 @@
       }
     });
 
+    initFirebase();
     connectOnline();
 
     renderValues();
