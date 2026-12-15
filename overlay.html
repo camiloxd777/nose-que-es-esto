@@ -525,7 +525,7 @@
     }
     const ROOM = getRoom();
     const NTFY_TOPIC = ROOM ? ('gacha-counter-' + encodeURIComponent(ROOM)) : '';
-    const NTFY_BASE = 'https://ntfy.tilde.team';
+    const NTFY_BASE = 'https://ntfy.envs.net';
 
     function handleMessage(data) {
       if (!data || typeof data !== 'object') return;

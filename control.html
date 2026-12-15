@@ -369,7 +369,7 @@
 
     const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('gacha-counter') : null;
     const CLIENT_ID = 'control-' + Math.random().toString(16).slice(2);
-    const NTFY_BASE = 'https://ntfy.tilde.team';
+    const NTFY_BASE = 'https://ntfy.envs.net';
 
     function getRoom() {
       const params = new URLSearchParams(location.search);
