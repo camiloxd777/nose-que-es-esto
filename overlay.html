@@ -581,23 +581,31 @@
       } catch (e) {}
     }
 
-    function connectOnline() {
+    let lastSeenId = 'now';
+    async function pollOnline() {
       if (!ROOM) return;
       try {
-        const url = NTFY_BASE + '/' + NTFY_TOPIC + '/sse?since=now';
-        const es = new EventSource(url);
-        es.onmessage = (e) => {
+        const url = NTFY_BASE + '/' + NTFY_TOPIC + '/json?since=' + encodeURIComponent(lastSeenId) + '&poll=1';
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) return;
+        const text = await res.text();
+        const lines = text.split('\n').map(s => s.trim()).filter(Boolean);
+        for (const line of lines) {
           try {
-            const msg = JSON.parse(e.data);
-            if (!msg || !msg.message) return;
+            const msg = JSON.parse(line);
+            if (msg && msg.id) lastSeenId = msg.id;
+            if (!msg || !msg.message || msg.event !== 'message') continue;
             const data = JSON.parse(msg.message);
             handleMessage(data);
           } catch (err) {}
-        };
-        es.onerror = () => {
-          // browser will auto-reconnect; no action needed
-        };
+        }
       } catch (e) {}
+    }
+
+    function connectOnline() {
+      if (!ROOM) return;
+      pollOnline();
+      setInterval(pollOnline, 1500);
     }
 
     if (channel) { channel.onmessage = (e) => handleMessage(e.data); }

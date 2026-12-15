@@ -447,25 +447,39 @@
       } catch (e) {}
     }
 
-    function connectOnline() {
+    let lastSeenId = 'now';
+    let pollTimer = null;
+    async function pollOnline() {
       if (!ROOM) return;
       try {
-        if (eventSource) { eventSource.close(); eventSource = null; }
-        const url = NTFY_BASE + '/' + NTFY_TOPIC + '/sse?since=now';
-        eventSource = new EventSource(url);
-        eventSource.onopen = () => setStatus(true, 'Conectado (online)');
-        eventSource.onmessage = (e) => {
+        const url = NTFY_BASE + '/' + NTFY_TOPIC + '/json?since=' + encodeURIComponent(lastSeenId) + '&poll=1';
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) {
+          setStatus(false, 'Reconectando online...');
+          return;
+        }
+        setStatus(true, 'Conectado (online)');
+        const text = await res.text();
+        const lines = text.split('\n').map(s => s.trim()).filter(Boolean);
+        for (const line of lines) {
           try {
-            const msg = JSON.parse(e.data);
-            if (!msg || !msg.message) return;
+            const msg = JSON.parse(line);
+            if (msg && msg.id) lastSeenId = msg.id;
+            if (!msg || !msg.message || msg.event !== 'message') continue;
             const data = JSON.parse(msg.message);
             handleMessage(data);
           } catch (err) {}
-        };
-        eventSource.onerror = () => {
-          setStatus(false, ROOM ? 'Reconectando online...' : 'Esperando overlay...');
-        };
-      } catch (e) {}
+        }
+      } catch (e) {
+        setStatus(false, 'Reconectando online...');
+      }
+    }
+
+    function connectOnline() {
+      if (!ROOM) return;
+      if (pollTimer) clearInterval(pollTimer);
+      pollOnline();
+      pollTimer = setInterval(pollOnline, 1500);
     }
 
     function setStatus(ok, text) {
@@ -549,13 +563,14 @@
       if (ROOM) localStorage.setItem('gacha-counter-room', ROOM);
       else localStorage.removeItem('gacha-counter-room');
       NTFY_TOPIC = ROOM ? ('gacha-counter-' + encodeURIComponent(ROOM)) : '';
+      lastSeenId = 'now';
       if (ROOM) {
         connectOnline();
         setStatus(false, 'Conectando online...');
         // ask for state in case overlay is already online
         setTimeout(() => sendCommand({ type: 'ping' }), 600);
       } else {
-        if (eventSource) { eventSource.close(); eventSource = null; }
+        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
         setStatus(false, 'Esperando overlay...');
       }
     });

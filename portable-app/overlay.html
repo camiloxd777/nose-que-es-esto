@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Overlay</title>
+  <style>
+    @font-face {
+      font-family: 'GenshinDrip';
+      src: url('Genshin%20Impact%20DRIP%20FONT/Genshin%20Impact%20DRIP%20FONT/Genshin%20Impact%20DRIP%20FONT.ttf') format('truetype'),
+           url('Genshin%20Impact%20DRIP%20FONT/Genshin%20Impact%20DRIP%20FONT/Genshin%20Impact%20DRIP%20FONT.otf') format('opentype');
+      font-weight: normal;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --green: #00b140;
+      --text: #ffffff;
+      --gold: #f0d77a;
+      --panel: rgba(18, 20, 28, 0.58);
+      --panel-border: rgba(255, 255, 255, 0.18);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--green);
+      font-family: 'GenshinDrip', Georgia, serif;
+    }
+
+    .stage {
+      width: 100%;
+      height: 100%;
+      padding: 28px 48px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 48px;
+    }
+
+    .counter {
+      position: relative;
+      width: 320px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      transform: translateY(180%);
+      opacity: 0;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+      will-change: transform, opacity;
+    }
+    .counter.visible {
+      display: flex;
+      transform: translateY(0);
+      opacity: 1;
+    }
+    .counter.hiding {
+      display: flex;
+      transform: translateY(180%);
+      opacity: 0;
+      transition: transform 0.7s cubic-bezier(0.55, 0.06, 0.68, 0.19), opacity 0.5s ease;
+    }
+
+    .art-area {
+      position: relative;
+      width: 280px;
+      height: 260px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      margin-bottom: -34px;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .glow {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 240px;
+      height: 180px;
+      border-radius: 50%;
+      filter: blur(10px);
+      opacity: 0.95;
+    }
+
+    .wish .glow {
+      background:
+        radial-gradient(ellipse at center, rgba(140, 235, 255, 0.9) 0%, rgba(120, 140, 255, 0.35) 35%, rgba(210, 140, 255, 0.18) 55%, rgba(0,0,0,0) 74%);
+    }
+    .anastasya .glow {
+      background:
+        radial-gradient(ellipse at center, rgba(120, 210, 245, 0.80) 0%, rgba(70, 160, 220, 0.32) 40%, rgba(120, 200, 235, 0.16) 58%, rgba(0,0,0,0) 74%);
+    }
+
+    .art {
+      position: relative;
+      z-index: 1;
+      display: block;
+      object-fit: contain;
+      filter: drop-shadow(0 14px 22px rgba(0,0,0,0.45));
+      user-select: none;
+      -webkit-user-drag: none;
+      -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+      mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+    }
+
+    .wish .art {
+      width: 250px;
+      height: 250px;
+      transform: translateY(10px);
+    }
+
+    .anastasya .art {
+      width: 280px;
+      height: 280px;
+      object-position: center bottom;
+      transform: translateY(10px);
+    }
+    .anastasya .art.full {
+      width: 300px;
+      height: 300px;
+      object-fit: cover;
+      object-position: center 18%;
+      -webkit-mask-image: linear-gradient(to bottom, #000 68%, transparent 100%);
+      mask-image: linear-gradient(to bottom, #000 68%, transparent 100%);
+    }
+
+    .panel {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      padding: 22px 24px 18px;
+      border-radius: 22px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.28);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      text-align: center;
+      overflow: visible;
+    }
+
+    .wish .panel {
+      background: linear-gradient(135deg, rgba(46, 120, 190, 0.78), rgba(86, 78, 190, 0.72) 45%, rgba(170, 110, 220, 0.68));
+      border-color: rgba(170, 225, 255, 0.6);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.28), 0 0 28px rgba(120, 180, 255, 0.28);
+    }
+    .anastasya .panel {
+      background: linear-gradient(135deg, rgba(40, 120, 170, 0.82), rgba(25, 95, 150, 0.84) 50%, rgba(55, 140, 185, 0.80));
+      border-color: rgba(140, 210, 235, 0.65);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.28), 0 0 24px rgba(80, 170, 220, 0.20);
+    }
+
+    .panel::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 24px;
+      right: 24px;
+      height: 3px;
+      border-radius: 999px;
+    }
+    .wish .panel::before {
+      background: linear-gradient(90deg, transparent, #7fdcff, #d7a8ff, #ffd77a, transparent);
+    }
+    .anastasya .panel::before {
+      background: linear-gradient(90deg, transparent, #8fd8f2, #5fbde5, #bfeeff, transparent);
+    }
+
+    .label {
+      margin: 0 0 10px 0;
+      font-family: 'GenshinDrip', Georgia, serif;
+      font-size: 34px;
+      line-height: 1;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.6);
+      letter-spacing: 0.5px;
+    }
+    .wish .label { color: #f3fbff; text-shadow: 0 2px 10px rgba(0,0,0,0.55), 0 0 18px rgba(160, 210, 255, 0.35); }
+    .anastasya .label { color: #eaf8ff; text-shadow: 0 2px 10px rgba(0,0,0,0.5), 0 0 16px rgba(140, 215, 245, 0.28); }
+
+    .value-wrap {
+      position: relative;
+      display: inline-block;
+      min-width: 90px;
+    }
+
+    .value {
+      font-family: 'SDK_ES_Web', 'Segoe UI', Arial Black, sans-serif;
+      font-size: 76px;
+      line-height: 0.85;
+      font-weight: 800;
+      color: var(--text);
+      text-shadow: 0 4px 12px rgba(0,0,0,0.55);
+      letter-spacing: 1px;
+      transform-origin: center bottom;
+      display: inline-block;
+    }
+
+    .value.bump {
+      animation: bump 0.38s cubic-bezier(0.2, 1.2, 0.4, 1);
+    }
+
+    @keyframes bump {
+      0%   { transform: scale(1); filter: brightness(1); }
+      30%  { transform: scale(1.3); filter: brightness(1.35); text-shadow: 0 0 20px rgba(255, 244, 190, 0.95), 0 4px 12px rgba(0,0,0,0.55); }
+      100% { transform: scale(1); filter: brightness(1); }
+    }
+
+    .delta-pop {
+      position: absolute;
+      left: 50%;
+      top: -8px;
+      transform: translateX(-50%) translateY(0);
+      font-family: 'SDK_ES_Web', 'Segoe UI', sans-serif;
+      font-size: 32px;
+      font-weight: 800;
+      color: #fff6bf;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.75), 0 0 18px rgba(255, 225, 120, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .delta-pop.show {
+      animation: deltaFloat 0.95s ease-out forwards;
+    }
+    @keyframes deltaFloat {
+      0%   { opacity: 0; transform: translateX(-50%) translateY(10px) scale(0.7); }
+      15%  { opacity: 1; transform: translateX(-50%) translateY(0) scale(1.08); }
+      100% { opacity: 0; transform: translateX(-50%) translateY(-34px) scale(1); }
+    }
+
+    .counter.visible .panel {
+      animation: panelGlow 0.7s ease-out;
+    }
+    @keyframes panelGlow {
+      0% { filter: brightness(1); }
+      35% { filter: brightness(1.18); }
+      100% { filter: brightness(1); }
+    }
+
+    @media (max-width: 900px) {
+      .stage { padding: 20px; gap: 16px; }
+      .counter { width: 260px; }
+      .art-area { width: 220px; height: 210px; }
+      .wish .art { width: 200px; height: 200px; }
+      .anastasya .art { width: 220px; height: 220px; }
+      .anastasya .art.full { width: 240px; height: 240px; }
+      .label { font-size: 28px; }
+      .value { font-size: 62px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <!-- DESEOS -->
+    <div id="wishCounter" class="counter wish">
+      <div class="art-area">
+        <div class="glow"></div>
+        <img class="art" src="GENSHIN%20WISH.png" alt="Deseo" />
+      </div>
+      <div class="panel">
+        <p class="label">Deseos</p>
+        <div class="value-wrap">
+          <div class="delta-pop" id="wishDelta"></div>
+          <div class="value" id="wishValue">0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANASTASYA -->
+    <div id="anastasyaCounter" class="counter anastasya">
+      <div class="art-area">
+        <div class="glow"></div>
+        <img class="art" id="anastasyaIcon" src="ANASTASYA%20CHIBI.png" alt="Anastasya" />
+      </div>
+      <div class="panel">
+        <p class="label">Anastasya</p>
+        <div class="value-wrap">
+          <div class="delta-pop" id="anastasyaDelta"></div>
+          <div class="value" id="anastasyaValue">0</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'gacha-counter-state-v1';
+    const DEFAULT_STATE = {
+      wish: 0,
+      anastasya: 0,
+      anastasyaDesign: 'chibi',
+      hideDelay: 6000,
+      wishVisible: false,
+      anastasyaVisible: false
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { ...DEFAULT_STATE };
+        return { ...DEFAULT_STATE, ...JSON.parse(raw) };
+      } catch { return { ...DEFAULT_STATE }; }
+    }
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    let state = loadState();
+    // Reiniciar contadores al recargar
+    state.wish = 0;
+    state.anastasya = 0;
+    state.wishVisible = false;
+    state.anastasyaVisible = false;
+    saveState();
+
+    const wishCounter = document.getElementById('wishCounter');
+    const anastasyaCounter = document.getElementById('anastasyaCounter');
+    const wishValueEl = document.getElementById('wishValue');
+    const anastasyaValueEl = document.getElementById('anastasyaValue');
+    const wishDeltaEl = document.getElementById('wishDelta');
+    const anastasyaDeltaEl = document.getElementById('anastasyaDelta');
+    const anastasyaIcon = document.getElementById('anastasyaIcon');
+
+    // --- Audio (persistent elements for reliability) ---
+    const SOUND_VOLUME = 0.15;
+    const wishAudio = new Audio('kaching-sound-fx.mp3');
+    wishAudio.preload = 'auto';
+    wishAudio.volume = SOUND_VOLUME;
+    const anaAudio = new Audio('check%20mark%20sound%20effect.mp3');
+    anaAudio.preload = 'auto';
+    anaAudio.volume = SOUND_VOLUME;
+
+    let audioUnlocked = false;
+    function unlockAudio() {
+      if (audioUnlocked) return;
+      audioUnlocked = true;
+      [wishAudio, anaAudio].forEach((a) => {
+        try {
+          const prevVol = a.volume;
+          a.volume = 0;
+          const p = a.play();
+          if (p && typeof p.then === 'function') {
+            p.then(() => { a.pause(); a.currentTime = 0; a.volume = prevVol; }).catch(() => { a.volume = prevVol; });
+          } else {
+            a.volume = prevVol;
+          }
+        } catch (e) {}
+      });
+    }
+    window.addEventListener('pointerdown', unlockAudio);
+    window.addEventListener('keydown', unlockAudio);
+    window.addEventListener('touchstart', unlockAudio, { passive: true });
+
+    function playSound(which) {
+      const base = which === 'wish' ? wishAudio : anaAudio;
+      try {
+        // clone so overlapping plays work and we don't fight with the unlock state
+        const a = base.cloneNode(true);
+        a.volume = SOUND_VOLUME;
+        a.play().catch(() => {
+          // fallback: try the base element
+          try { base.currentTime = 0; base.volume = SOUND_VOLUME; base.play().catch(() => {}); } catch (e) {}
+        });
+      } catch (e) {}
+    }
+
+    let wishHideTimer = null;
+    let anastasyaHideTimer = null;
+    function clearHideTimer(which) {
+      if (which === 'wish') { clearTimeout(wishHideTimer); wishHideTimer = null; }
+      else { clearTimeout(anastasyaHideTimer); anastasyaHideTimer = null; }
+    }
+    function scheduleHide(which) {
+      clearHideTimer(which);
+      const delay = Math.max(1500, Number(state.hideDelay) || 6000);
+      const timer = setTimeout(() => hideCounter(which), delay);
+      if (which === 'wish') wishHideTimer = timer; else anastasyaHideTimer = timer;
+    }
+
+    function renderValues() {
+      wishValueEl.textContent = state.wish;
+      anastasyaValueEl.textContent = state.anastasya;
+      applyAnastasyaDesign();
+    }
+
+    function applyAnastasyaDesign() {
+      const design = state.anastasyaDesign === 'full' ? 'full' : 'chibi';
+      if (design === 'full') {
+        anastasyaIcon.src = 'ANASTASYA%20FULL.png';
+        anastasyaIcon.classList.add('full');
+      } else {
+        anastasyaIcon.src = 'ANASTASYA%20CHIBI.png';
+        anastasyaIcon.classList.remove('full');
+      }
+    }
+
+    function showCounter(which) {
+      const el = which === 'wish' ? wishCounter : anastasyaCounter;
+      const wasHidden = !el.classList.contains('visible');
+      el.classList.remove('hiding');
+      el.style.display = 'flex';
+      if (wasHidden) {
+        // start from hidden position then animate in
+        el.style.transform = 'translateY(180%)';
+        el.style.opacity = '0';
+        void el.offsetWidth;
+        el.style.transform = '';
+        el.style.opacity = '';
+      }
+      el.classList.add('visible');
+      if (which === 'wish') state.wishVisible = true; else state.anastasyaVisible = true;
+    }
+    function hideCounter(which) {
+      const el = which === 'wish' ? wishCounter : anastasyaCounter;
+      if (!el.classList.contains('visible') && !el.classList.contains('hiding')) {
+        el.style.display = 'none';
+        if (which === 'wish') state.wishVisible = false; else state.anastasyaVisible = false;
+        saveState();
+        return;
+      }
+      el.classList.remove('visible');
+      el.classList.add('hiding');
+      if (which === 'wish') state.wishVisible = false; else state.anastasyaVisible = false;
+      saveState();
+      const onEnd = (e) => {
+        if (e.propertyName !== 'transform') return;
+        el.removeEventListener('transitionend', onEnd);
+        if (el.classList.contains('hiding')) {
+          el.classList.remove('hiding');
+          el.style.display = 'none';
+        }
+      };
+      el.addEventListener('transitionend', onEnd);
+    }
+
+    function bumpValue(which) {
+      const el = which === 'wish' ? wishValueEl : anastasyaValueEl;
+      el.classList.remove('bump');
+      void el.offsetWidth;
+      el.classList.add('bump');
+    }
+    function showDelta(which, amount) {
+      const el = which === 'wish' ? wishDeltaEl : anastasyaDeltaEl;
+      const n = Number(amount) || 0;
+      el.textContent = (n > 0 ? '+' : '') + n;
+      el.classList.remove('show');
+      void el.offsetWidth;
+      el.classList.add('show');
+    }
+
+    function addWish(amount) {
+      const delta = Number(amount) || 0;
+      if (!delta) return;
+      state.wish = Math.max(0, state.wish + delta);
+      wishValueEl.textContent = state.wish;
+      showCounter('wish');
+      bumpValue('wish');
+      showDelta('wish', delta);
+      playSound('wish');
+      scheduleHide('wish');
+      saveState();
+    }
+    function addAnastasya(amount) {
+      const delta = Number(amount) || 0;
+      if (!delta) return;
+      state.anastasya = Math.max(0, state.anastasya + delta);
+      anastasyaValueEl.textContent = state.anastasya;
+      showCounter('anastasya');
+      bumpValue('anastasya');
+      showDelta('anastasya', delta);
+      playSound('ana');
+      scheduleHide('anastasya');
+      saveState();
+    }
+    function setValue(target, value) {
+      const v = Math.max(0, Number(value) || 0);
+      if (target === 'wish') {
+        state.wish = v; wishValueEl.textContent = v; showCounter('wish'); bumpValue('wish'); scheduleHide('wish');
+      } else {
+        state.anastasya = v; anastasyaValueEl.textContent = v; showCounter('anastasya'); bumpValue('anastasya'); scheduleHide('anastasya');
+      }
+      saveState();
+    }
+    function resetTarget(target) {
+      if (target === 'wish' || target === 'all') { state.wish = 0; wishValueEl.textContent = '0'; }
+      if (target === 'anastasya' || target === 'all') { state.anastasya = 0; anastasyaValueEl.textContent = '0'; }
+      saveState();
+      if (target === 'wish' || target === 'all') { showCounter('wish'); scheduleHide('wish'); }
+      if (target === 'anastasya' || target === 'all') { showCounter('anastasya'); scheduleHide('anastasya'); }
+    }
+    function setDesign(design) {
+      state.anastasyaDesign = design === 'full' ? 'full' : 'chibi';
+      applyAnastasyaDesign();
+      saveState();
+      showCounter('anastasya');
+      scheduleHide('anastasya');
+    }
+    function setHideDelay(ms) { state.hideDelay = Math.max(1500, Number(ms) || 6000); saveState(); }
+    function toggleManual(target, visible) {
+      if (target === 'wish') {
+        if (visible) { showCounter('wish'); scheduleHide('wish'); } else { clearHideTimer('wish'); hideCounter('wish'); }
+      } else {
+        if (visible) { showCounter('anastasya'); scheduleHide('anastasya'); } else { clearHideTimer('anastasya'); hideCounter('anastasya'); }
+      }
+      saveState();
+    }
+
+    const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('gacha-counter') : null;
+    const seenCommands = new Set();
+    const CLIENT_ID = 'overlay-' + Math.random().toString(16).slice(2);
+
+    function getRoom() {
+      const params = new URLSearchParams(location.search);
+      const fromUrl = (params.get('room') || '').trim();
+      if (fromUrl) {
+        localStorage.setItem('gacha-counter-room', fromUrl);
+        return fromUrl;
+      }
+      return (localStorage.getItem('gacha-counter-room') || '').trim();
+    }
+    const ROOM = getRoom() || 'default';
+    const NTFY_TOPIC = ROOM ? ('gacha-counter-' + encodeURIComponent(ROOM)) : '';
+    const NTFY_BASE = 'https://ntfy.envs.net';
+    const USE_LOCAL_API = location.protocol.startsWith('http');
+
+    function handleMessage(data) {
+      if (!data || typeof data !== 'object') return;
+      if (data._sender === CLIENT_ID) return;
+      if (data._id) {
+        if (seenCommands.has(data._id)) return;
+        seenCommands.add(data._id);
+        if (seenCommands.size > 200) { const first = seenCommands.values().next().value; seenCommands.delete(first); }
+      }
+      switch (data.type) {
+        case 'wish:add': addWish(data.amount); sendState(); break;
+        case 'anastasya:add': addAnastasya(data.amount); sendState(); break;
+        case 'set': setValue(data.target, data.value); sendState(); break;
+        case 'reset': resetTarget(data.target || 'all'); sendState(); break;
+        case 'config':
+          if (data.anastasyaDesign) setDesign(data.anastasyaDesign);
+          if (data.hideDelay != null) setHideDelay(data.hideDelay);
+          sendState();
+          break;
+        case 'toggle': toggleManual(data.target, !!data.visible); sendState(); break;
+        case 'ping': sendState(); break;
+        case 'testSound':
+          if (data.target === 'wish') playSound('wish');
+          else if (data.target === 'anastasya') playSound('ana');
+          break;
+        case 'sync':
+          if (data.state && typeof data.state === 'object') {
+            state = { ...state, ...data.state };
+            saveState();
+            renderValues();
+            sendState();
+          }
+          break;
+      }
+    }
+
+    function sendState() {
+      const payload = { type: 'state', state: { ...state }, _sender: CLIENT_ID, _id: Date.now() + '-' + Math.random().toString(16).slice(2) };
+      if (channel) channel.postMessage(payload);
+      localStorage.setItem('gacha-counter-state-sync', JSON.stringify({ t: Date.now(), state: { ...state } }));
+      // In online mode, state is useful for control reconnects; publish it.
+      publishOnline(payload);
+    }
+
+    function publishOnline(payload) {
+      if (!ROOM) return;
+      try {
+        if (USE_LOCAL_API) {
+          fetch('/api/publish?room=' + encodeURIComponent(ROOM), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          }).catch(() => {});
+          return;
+        }
+        fetch(NTFY_BASE + '/' + NTFY_TOPIC, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify(payload)
+        }).catch(() => {});
+      } catch (e) {}
+    }
+
+    let lastSeenId = 'now';
+    let lastLocalId = 0;
+    async function pollOnline() {
+      if (!ROOM) return;
+      try {
+        if (USE_LOCAL_API) {
+          const res = await fetch('/api/poll?room=' + encodeURIComponent(ROOM) + '&since=' + encodeURIComponent(String(lastLocalId)), { cache: 'no-store' });
+          if (!res.ok) return;
+          const data = await res.json();
+          const items = (data && data.messages) || [];
+          for (const item of items) {
+            if (item && typeof item.id === 'number') lastLocalId = Math.max(lastLocalId, item.id);
+            if (item && item.data) handleMessage(item.data);
+          }
+          return;
+        }
+        const url = NTFY_BASE + '/' + NTFY_TOPIC + '/json?since=' + encodeURIComponent(lastSeenId) + '&poll=1';
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) return;
+        const text = await res.text();
+        const lines = text.split('\n').map(s => s.trim()).filter(Boolean);
+        for (const line of lines) {
+          try {
+            const msg = JSON.parse(line);
+            if (msg && msg.id) lastSeenId = msg.id;
+            if (!msg || !msg.message || msg.event !== 'message') continue;
+            const data = JSON.parse(msg.message);
+            handleMessage(data);
+          } catch (err) {}
+        }
+      } catch (e) {}
+    }
+
+    function connectOnline() {
+      if (!ROOM) return;
+      pollOnline();
+      setInterval(pollOnline, USE_LOCAL_API ? 500 : 1500);
+    }
+
+    if (channel) { channel.onmessage = (e) => handleMessage(e.data); }
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'gacha-counter-command' && e.newValue) {
+        try { handleMessage(JSON.parse(e.newValue)); } catch {}
+      }
+      if (e.key === STORAGE_KEY && e.newValue) {
+        try {
+          const next = { ...DEFAULT_STATE, ...JSON.parse(e.newValue) };
+          state.wish = next.wish;
+          state.anastasya = next.anastasya;
+          state.anastasyaDesign = next.anastasyaDesign;
+          state.hideDelay = next.hideDelay;
+          renderValues();
+        } catch {}
+      }
+    });
+
+    connectOnline();
+
+    renderValues();
+    state.wishVisible = false;
+    state.anastasyaVisible = false;
+    wishCounter.classList.remove('visible', 'hiding');
+    anastasyaCounter.classList.remove('visible', 'hiding');
+    sendState();
+  </script>
+</body>
+</html>

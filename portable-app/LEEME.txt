@@ -1,0 +1,22 @@
+﻿COMO USAR (PORTABLE)
+====================
+
+1) En la PC del streamer (México):
+   - Doble clic en INICIAR.bat
+   - Se abre el servidor en el puerto 8765
+
+2) En OBS del streamer:
+   - Fuente Navegador -> URL: http://localhost:8765/overlay.html
+
+3) En la PC del control (Chile):
+   - Abrir en navegador: http://IP_DEL_STREAMER:8765/control.html
+
+IMPORTANTE (internet)
+---------------------
+Para conectarse entre Chile y México por IP, lo más fácil es usar Tailscale (gratis):
+- Instalen Tailscale en ambas PCs
+- Inicien sesión
+- Usen la IP de Tailscale del streamer (100.x.x.x)
+  Ejemplo: http://100.x.x.x:8765/control.html
+
+Sin Tailscale, habría que abrir el puerto 8765 en el router del streamer (port forwarding).
